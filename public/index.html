@@ -1,0 +1,149 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Live aircraft tracking and flight intelligence dashboard.">
+    <title>SkyTrack | Flight Intelligence</title>
+
+    <link
+        rel="stylesheet"
+        href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    >
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-icon">✈</span>
+
+            <div>
+                <h1>SkyTrack</h1>
+                <p>FLIGHT INTELLIGENCE</p>
+            </div>
+        </div>
+
+        <div class="connection">
+            <span class="live-dot"></span>
+            <span id="connection-status">Connecting...</span>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <section class="welcome">
+            <div>
+                <p class="eyebrow">GLOBAL AVIATION MONITOR</p>
+                <h2>Live Flight Dashboard</h2>
+                <p>
+                    Explore aircraft activity and real-time flight information.
+                </p>
+            </div>
+
+            <div class="updated">
+                <span>LAST UPDATED</span>
+                <strong id="last-updated">Waiting for data...</strong>
+            </div>
+        </section>
+
+        <section class="stats-grid">
+
+            <article class="stat-card">
+                <span>Total Aircraft</span>
+                <strong id="total-aircraft">--</strong>
+                <small>Aircraft detected</small>
+            </article>
+
+            <article class="stat-card">
+                <span>Aircraft Airborne</span>
+                <strong id="airborne">--</strong>
+                <small>Currently in flight</small>
+            </article>
+
+            <article class="stat-card">
+                <span>On Ground</span>
+                <strong id="on-ground">--</strong>
+                <small>Ground status reported</small>
+            </article>
+
+            <article class="stat-card">
+                <span>Countries</span>
+                <strong id="countries">--</strong>
+                <small>Countries represented</small>
+            </article>
+
+        </section>
+
+        <section class="map-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Aircraft Tracking Map</h2>
+                    <p>Aircraft positions from OpenSky Network</p>
+                </div>
+
+                <span class="map-label">LIVE FEED</span>
+            </div>
+
+            <div id="flight-map"></div>
+
+        </section>
+
+        <section class="table-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>Aircraft Information</h2>
+                    <p>Latest aircraft state records</p>
+                </div>
+
+                <span id="record-count">0 records</span>
+            </div>
+
+            <div class="table-wrapper">
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Callsign</th>
+                            <th>Country</th>
+                            <th>Altitude (m)</th>
+                            <th>Speed (m/s)</th>
+                            <th>Heading</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="flight-table">
+                        <tr>
+                            <td colspan="6">
+                                Waiting for aircraft data...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+
+            </div>
+        </section>
+
+        <p
+            id="error-message"
+            class="error-message"
+            role="status"
+        ></p>
+
+    </main>
+
+    <footer>
+        <p>SkyTrack Flight Intelligence Dashboard</p>
+        <p>Data source: OpenSky Network API</p>
+    </footer>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+
+</body>
+</html>

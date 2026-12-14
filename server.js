@@ -2,6 +2,7 @@
 require("dotenv").config();
 
 const express = require("express");
+const path = require("path");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -14,6 +15,9 @@ const OPENSKY_URL =
 
 let accessToken = null;
 let tokenExpiresAt = 0;
+
+// Serve the frontend from the public folder.
+app.use(express.static(path.join(__dirname, "public")));
 
 // Get an OAuth2 access token from OpenSky.
 async function getAccessToken() {
@@ -43,22 +47,18 @@ async function getAccessToken() {
     });
 
     if (!response.ok) {
-        throw new Error(
-            `OpenSky authentication failed (${response.status})`
-        );
+        throw new Error(`OpenSky authentication failed (${response.status})`);
     }
 
     const data = await response.json();
 
     accessToken = data.access_token;
-
-    const expiresIn = data.expires_in || 1800;
-    tokenExpiresAt = Date.now() + (expiresIn - 60) * 1000;
+    tokenExpiresAt = Date.now() + ((data.expires_in || 1800) - 60) * 1000;
 
     return accessToken;
 }
 
-// Basic route to check that our backend is running.
+// Backend health check.
 app.get("/api/health", (req, res) => {
     res.json({
         status: "running",
@@ -66,7 +66,7 @@ app.get("/api/health", (req, res) => {
     });
 });
 
-// Retrieve aircraft positions around Pakistan.
+// Get live aircraft around Pakistan.
 app.get("/api/flights", async (req, res) => {
     try {
         const token = await getAccessToken();
@@ -87,7 +87,6 @@ app.get("/api/flights", async (req, res) => {
             }
         );
 
-        // If the token has expired, obtain a new one and retry once.
         if (response.status === 401) {
             accessToken = null;
             tokenExpiresAt = 0;
@@ -142,5 +141,5 @@ app.get("/api/flights", async (req, res) => {
 });
 
 app.listen(PORT, () => {
-    console.log(`Flight dashboard backend running at http://localhost:${PORT}`);
+    console.log(`Flight dashboard running at http://localhost:${PORT}`);
 });
