@@ -16,10 +16,8 @@ const OPENSKY_URL =
 let accessToken = null;
 let tokenExpiresAt = 0;
 
-// Serve the frontend from the public folder.
 app.use(express.static(path.join(__dirname, "public")));
 
-// Get an OAuth2 access token from OpenSky.
 async function getAccessToken() {
     if (accessToken && Date.now() < tokenExpiresAt) {
         return accessToken;
@@ -29,7 +27,7 @@ async function getAccessToken() {
     const clientSecret = process.env.OPENSKY_CLIENT_SECRET;
 
     if (!clientId || !clientSecret) {
-        throw new Error("OpenSky credentials are missing from .env");
+        throw new Error("OpenSky credentials are missing from environment variables.");
     }
 
     const body = new URLSearchParams({
@@ -38,16 +36,28 @@ async function getAccessToken() {
         client_secret: clientSecret
     });
 
-    const response = await fetch(TOKEN_URL, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
-        },
-        body
-    });
+    let response;
+
+    try {
+        response = await fetch(TOKEN_URL, {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/x-www-form-urlencoded"
+            },
+            body,
+            signal: AbortSignal.timeout(15000)
+        });
+    } catch (error) {
+        throw new Error(
+            `OpenSky authentication network request failed: ${error.message}; cause: ${error.cause?.message || "unknown"}`
+        );
+    }
 
     if (!response.ok) {
-        throw new Error(`OpenSky authentication failed (${response.status})`);
+        const details = await response.text();
+        throw new Error(
+            `OpenSky authentication failed (${response.status}): ${details}`
+        );
     }
 
     const data = await response.json();
@@ -58,7 +68,6 @@ async function getAccessToken() {
     return accessToken;
 }
 
-// Backend health check.
 app.get("/api/health", (req, res) => {
     res.json({
         status: "running",
@@ -66,7 +75,6 @@ app.get("/api/health", (req, res) => {
     });
 });
 
-// Get live aircraft around Pakistan.
 app.get("/api/flights", async (req, res) => {
     try {
         const token = await getAccessToken();
@@ -78,14 +86,23 @@ app.get("/api/flights", async (req, res) => {
             lomax: "78"
         });
 
-        let response = await fetch(
-            `${OPENSKY_URL}?${params.toString()}`,
-            {
-                headers: {
-                    Authorization: `Bearer ${token}`
+        let response;
+
+        try {
+            response = await fetch(
+                `${OPENSKY_URL}?${params.toString()}`,
+                {
+                    headers: {
+                        Authorization: `Bearer ${token}`
+                    },
+                    signal: AbortSignal.timeout(20000)
                 }
-            }
-        );
+            );
+        } catch (error) {
+            throw new Error(
+                `OpenSky aircraft request failed: ${error.message}; cause: ${error.cause?.message || "unknown"}`
+            );
+        }
 
         if (response.status === 401) {
             accessToken = null;
@@ -98,14 +115,18 @@ app.get("/api/flights", async (req, res) => {
                 {
                     headers: {
                         Authorization: `Bearer ${newToken}`
-                    }
+                    },
+                    signal: AbortSignal.timeout(20000)
                 }
             );
         }
 
         if (!response.ok) {
+            const details = await response.text();
+
             return res.status(response.status).json({
-                error: `OpenSky request failed (${response.status})`
+                error: `OpenSky request failed (${response.status})`,
+                details
             });
         }
 
@@ -132,10 +153,13 @@ app.get("/api/flights", async (req, res) => {
         });
 
     } catch (error) {
-        console.error("Flight API error:", error.message);
+        console.error("FLIGHT API ERROR:", error.message);
+        console.error("ERROR CAUSE:", error.cause || "No additional cause");
+        console.error("ERROR STACK:", error.stack);
 
         res.status(500).json({
-            error: "Unable to retrieve flight data. Check server settings."
+            error: "Unable to retrieve flight data.",
+            details: error.message
         });
     }
 });
